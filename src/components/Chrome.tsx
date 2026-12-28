@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
+import { Logo } from "./Logo";
 import { Link, NavLink } from "react-router-dom";
 import { copy } from "../i18n";
 import { useApp } from "../store";
@@ -82,7 +83,7 @@ export function Top({ over = false }: { over?: boolean }) {
       </a>
       <div className="top-inner">
         <Link to="/" className="word">
-          Augen
+          <Logo />
         </Link>
         <nav>
           <NavLink to="/studio">{t.navSpace}</NavLink>
@@ -110,7 +111,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <div>
-          <div className="word">Augen</div>
+          <div className="word"><Logo /></div>
         </div>
         <div className="footer-col">
           <Link to="/studio">{t.navSpace}</Link>

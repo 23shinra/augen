@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Glide } from "./Motion";
+import { Logo } from "./Logo";
 import { createPortal } from "react-dom";
 import { NavLink, useLocation } from "react-router-dom";
 import { copy } from "../i18n";
@@ -15,7 +17,9 @@ export function MenuButton({ onPricing, theme }: { onPricing: (event: MouseEvent
   const closeRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +58,7 @@ export function MenuButton({ onPricing, theme }: { onPricing: (event: MouseEvent
             <div className="site-menu" role="dialog" aria-modal="true" aria-label={t.menu}>
               <div className="site-menu-top">
                 <NavLink to="/" className="word" onClick={close}>
-                  Augen
+                  <Logo />
                 </NavLink>
                 <button ref={closeRef} type="button" className="icon-btn" aria-label={t.close} onClick={close}>
                   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
@@ -84,14 +88,14 @@ export function MenuButton({ onPricing, theme }: { onPricing: (event: MouseEvent
                 </NavLink>
               </nav>
               <div className="site-menu-foot">
-                <div className="seg">
+                <Glide className="seg">
                   <button type="button" aria-pressed={settings.lang === "ru"} onClick={() => setLang("ru")}>
                     Русский
                   </button>
                   <button type="button" aria-pressed={settings.lang === "en"} onClick={() => setLang("en")}>
                     English
                   </button>
-                </div>
+                </Glide>
                 {theme}
               </div>
             </div>,

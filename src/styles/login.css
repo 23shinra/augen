@@ -1,4 +1,4 @@
-/* Вход: слева портрет, который наводится на резкость, справа форма. --focus: 0…1 */
+/* Вход: слева портрет, который рождается из шума, справа форма. --focus: 0…1. Без WebGL портрет просто наводится на резкость */
 .login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
 
 .login-photo { position: sticky; top: 0; height: 100dvh; overflow: hidden; background: #8f8bc4; color: #fff; container-type: size; }
@@ -27,6 +27,12 @@
   transform: scale(calc(1.5 - var(--focus) * 0.5));
   transition: transform 1100ms var(--ease), opacity 700ms;
 }
+.login-aim svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.login-aim span { position: absolute; right: 0; top: calc(100% + 8px); font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.born { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms; }
+.born[data-live] { opacity: 1; }
+/* Пока рисует видеокарта, рамку ведёт она же */
+.born[data-live] + .login-aim { transition: none; }
 .login-aim path { vector-effect: non-scaling-stroke; stroke-width: 1.5; }
 .login-photo .word { position: absolute; left: var(--gutter); top: 24px; font-size: 28px; padding-block: 8px; }
 

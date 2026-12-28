@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { Mark } from "../components/Logo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LivingPhoto } from "../components/LivingPhoto";
 import { Compare } from "../components/Compare";
@@ -177,7 +178,7 @@ export function Landing() {
             <h1 aria-label="Augen">
               {[..."Augen"].map((letter, index) => (
                 <span key={letter} aria-hidden style={order(index)}>
-                  {letter}
+                  {index === 0 ? <Mark /> : letter}
                 </span>
               ))}
             </h1>

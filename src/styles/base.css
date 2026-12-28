@@ -35,6 +35,8 @@
   --gap-section: clamp(88px, 11vw, 176px);
   --header: 72px;
   --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+  /* Лёгкий перелёт: у кнопок есть вес */
+  --spring: cubic-bezier(0.3, 1.36, 0.5, 1);
 }
 
 :root[data-theme="dark"] {
@@ -93,6 +95,31 @@ h3 { font-size: var(--t-3); font-weight: 500; letter-spacing: -0.015em; line-hei
 .page { padding-block: clamp(48px, 7vw, 104px) var(--gap-section); }
 .meta { color: var(--muted); font-size: var(--t-small); }
 .word { font-family: var(--display); font-size: 25px; line-height: 1; letter-spacing: -0.02em; }
+
+/* Логотип: знак вместо первой буквы. При наведении глаз моргает */
+.logo { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.mark { flex: none; height: 0.75em; width: auto; aspect-ratio: 54 / 56; margin-right: 0.045em; overflow: visible; }
+.mark-pupil { fill: var(--accent); transform-box: fill-box; transform-origin: 50% 50%; }
+.top.over .mark-pupil, .login-photo .mark-pupil { fill: #fff; }
+a:hover > .logo .mark-pupil { animation: blink 420ms var(--ease); }
+@keyframes blink { 45% { transform: scaleY(0.08); } }
+
+/* Подложка выбранной кнопки: переезжает, а не мигает */
+.glide { position: absolute; left: 0; top: 0; z-index: -1; opacity: 0; pointer-events: none; }
+.glide[data-ready] { transition: transform 380ms var(--spring), width 380ms var(--spring), height 380ms var(--spring), opacity 160ms; }
+
+/* Смена числа или слова прокруткой */
+.roll { display: inline-grid; }
+.roll > span { grid-area: 1 / 1; white-space: nowrap; }
+.roll-out { position: absolute; opacity: 0; }
+.roll { --d: 0.7em; position: relative; }
+.roll[data-dir="down"] { --d: -0.7em; }
+@media (prefers-reduced-motion: no-preference) {
+  .roll-in { animation: roll-in 320ms var(--spring); }
+  .roll-out { animation: roll-out 200ms ease-in both; }
+}
+@keyframes roll-in { from { opacity: 0; transform: translateY(var(--d)); filter: blur(3px); } }
+@keyframes roll-out { from { opacity: 1; } to { opacity: 0; transform: translateY(calc(var(--d) * -1)); filter: blur(3px); } }
 
 /* Шапка. .top.over — прозрачная поверх фотографии на главной */
 .top {
@@ -177,7 +204,7 @@ input::placeholder { color: var(--faint); opacity: 1; }
 input:focus-visible { outline: none; border-color: var(--ink); }
 
 /* Переключатель */
-.seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--sunken); }
+.seg { position: relative; isolation: isolate; display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: var(--sunken); }
 .seg button {
   height: 36px;
   padding: 0 16px;
@@ -188,8 +215,9 @@ input:focus-visible { outline: none; border-color: var(--ink); }
   transition: background 180ms var(--ease), color 180ms;
 }
 .seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
-:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: #34383a; }
+.seg button[aria-pressed="true"] { color: var(--ink); }
+.seg > .glide { border-radius: 999px; background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+:root[data-theme="dark"] .seg > .glide { background: #34383a; }
 
 input[type="range"] {
   -webkit-appearance: none;
@@ -211,7 +239,10 @@ input[type="range"]::-webkit-slider-thumb {
   background: var(--ink);
   border-radius: 50%;
   border: 0;
+  transition: transform 260ms var(--spring), box-shadow 200ms;
 }
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.14); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 0 0 7px var(--line); }
 input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); border: 0; }
 input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--ink); }
 

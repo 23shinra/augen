@@ -1,5 +1,5 @@
-import { Suspense, useEffect, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { track } from "./api";
 import { Fallback } from "./components/Fallback";
 import { lazyPage } from "./resilience";
@@ -27,7 +27,13 @@ function Private({ children }: { children: ReactNode }) {
 }
 
 export function App() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const way = useNavigationType();
+  // Новая страница открывается сверху. «Назад» возвращает на прежнее место сам браузер.
+  // Скобки важны: в новом Chrome scrollTo возвращает Promise, а React принял бы его за функцию очистки
+  useLayoutEffect(() => {
+    if (way !== "POP" && !hash) window.scrollTo(0, 0);
+  }, [pathname]);
   const admin = pathname.startsWith("/superadmin");
   useEffect(() => {
     if (!admin) track("view", { path: pathname });
@@ -40,7 +46,7 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <Fallback>
+    <Fallback page={pathname}>
       <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<Landing />} />

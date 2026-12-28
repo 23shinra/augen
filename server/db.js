@@ -20,6 +20,8 @@ db.exec(`
     credits INTEGER NOT NULL DEFAULT 0 CHECK (credits >= 0),
     created INTEGER NOT NULL, seen INTEGER NOT NULL, ip TEXT NOT NULL, agent TEXT NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS users_seen ON users(seen);
+  CREATE INDEX IF NOT EXISTS users_created ON users(created);
   CREATE TABLE IF NOT EXISTS sessions (
     hash TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created INTEGER NOT NULL, seen INTEGER NOT NULL, expires INTEGER NOT NULL, ip TEXT NOT NULL, agent TEXT NOT NULL

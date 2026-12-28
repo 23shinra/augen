@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Glide } from "../components/Motion";
+import { Logo } from "../components/Logo";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, call } from "../api";
 import { ThemeButton } from "../components/Chrome";
@@ -66,7 +68,7 @@ const REASONS: Record<string, string> = {
   credits: "не хватило токенов", session: "не выполнен вход", offline: "машина генерации не отвечает",
 };
 const TYPES: [string, string][] = [
-  ["generate", "Запросы на генерацию"], ["work", "Кадры"], ["spend", "Списания"], ["purchase", "Покупки"], ["register", "Регистрации"],
+  ["generate", "Запросы на генерацию"], ["work", "Кадры"], ["spend", "Списания"], ["gift", "Подарки"], ["purchase", "Покупки"], ["register", "Регистрации"],
   ["login", "Входы и ошибки входа"], ["logout", "Выходы"], ["view", "Просмотры страниц"], ["download", "Скачивания"], ["profile", "Правки профиля"],
   ["password", "Смена пароля"], ["error", "Ошибки"], ["admin", "Входы в админку"],
 ];
@@ -81,6 +83,7 @@ function describe({ type, detail: d }: Entry): { title: string; text?: string; b
     case "work.add": return { title: `Кадр сохранён: ${tools[text("op")] ?? text("op")}`, text: text("prompt") };
     case "work.delete": return { title: `Удалено: ${plural(Number(d.count), "кадр", "кадра", "кадров")}` };
     case "spend": return { title: `Списано ${plural(Number(d.amount), "токен", "токена", "токенов")}: ${tools[text("op")] ?? text("op")}` };
+    case "gift": return { title: `Подарено ${plural(Number(d.amount), "токен", "токена", "токенов")}` };
     case "purchase": return { title: `Куплено ${plural(Number(d.tokens), "токен", "токена", "токенов")} на ${money(Number(d.amount))}` };
     case "register": return { title: "Регистрация", text: text("email") };
     case "login": return { title: "Вход" };
@@ -109,8 +112,11 @@ export function Admin() {
     robots.name = "robots";
     robots.content = "noindex";
     document.head.append(robots);
-    call("admin/summary").then(
-      () => setEntered(true),
+    call<Summary>("admin/summary").then(
+      (summary) => {
+        cache.set("admin/summary", summary);
+        setEntered(true);
+      },
       (error) => {
         setOffline(!(error instanceof ApiError && error.status === 401));
         setEntered(false);
@@ -119,32 +125,17 @@ export function Admin() {
     return () => robots.remove();
   }, []);
 
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
-
-  const lock = useCallback(() => setEntered(false), []);
+  const lock = useCallback(() => {
+    cache.clear();
+    setEntered(false);
+  }, []);
   if (entered === null) return null;
   if (!entered) return <Gate offline={offline} onEnter={() => setEntered(true)} />;
 
   const [section = "", id = ""] = pathname.slice(HOME.length + 1).split("/");
   return (
     <div className="admin">
-      <header>
-        <Link to={HOME} className="word">
-          Augen
-        </Link>
-        <nav>
-          <NavLink to={HOME} end>Обзор</NavLink>
-          <NavLink to={`${HOME}/users`}>Пользователи</NavLink>
-          <NavLink to={`${HOME}/frames`}>Кадры</NavLink>
-          <NavLink to={`${HOME}/log`}>Журнал</NavLink>
-        </nav>
-        <div>
-          <ThemeButton />
-          <button type="button" className="textbtn" onClick={() => void call("admin/logout", {}).then(lock, lock)}>
-            Выйти
-          </button>
-        </div>
-      </header>
+      <Side lock={lock} />
       <main>
         {section === "users" && id ? (
           <Profile key={id} id={id} lock={lock} />
@@ -165,6 +156,44 @@ export function Admin() {
         )}
       </main>
     </div>
+  );
+}
+
+const LINKS = [
+  { to: HOME, label: "Обзор", warm: ["admin/summary", "admin/generator"], icon: "M3.5 10.5v6M8 6.5v10M12.5 9v7.5M17 3.5v13" },
+  { to: `${HOME}/users`, label: "Пользователи", warm: ["admin/users?sort=seen"], count: "users" as const, icon: "M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.8 16.5c.6-3 3-4.6 6.2-4.6s5.6 1.6 6.2 4.6" },
+  { to: `${HOME}/frames`, label: "Кадры", warm: ["admin/works?"], count: "works" as const, icon: "M3 4.5h14v11H3zM3.5 13l4-3.8 3 2.8 2.5-2.2 3.5 3M12.8 7.6h.1" },
+  { to: `${HOME}/log`, label: "Журнал", warm: ["admin/events?"], icon: "M4 5h12M4 10h12M4 15h7" },
+];
+
+/** Меню слева. На телефоне — полоса внизу, под большим пальцем. */
+function Side({ lock }: { lock: () => void }) {
+  const { data } = useLive<Summary>("admin/summary", lock);
+  return (
+    <aside className="side">
+      <Link to={HOME} className="word">
+        <Logo />
+      </Link>
+      <nav aria-label="Разделы админки">
+        {LINKS.map(({ to, label, icon, warm, count }) => (
+          // Данные раздела запрашиваются уже при наведении: к клику они обычно готовы
+          <NavLink key={to} to={to} end={to === HOME} onPointerEnter={() => warm.forEach(warmUp)} onFocus={() => warm.forEach(warmUp)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={icon} />
+            </svg>
+            <span>{label}</span>
+            {count && data ? <small>{number.format(data[count])}</small> : null}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="side-foot">
+        <Link to="/">На сайт</Link>
+        <button type="button" onClick={() => void call("admin/logout", {}).then(lock, lock)}>
+          Выйти
+        </button>
+        <ThemeButton />
+      </div>
+    </aside>
   );
 }
 
@@ -189,7 +218,7 @@ function Gate({ offline, onEnter }: { offline: boolean; onEnter: () => void }) {
   return (
     <main className="gate">
       <form onSubmit={(event) => void submit(event)}>
-        <div className="word">Augen</div>
+        <div className="word"><Logo /></div>
         <h1>Админка</h1>
         <label className="stack">
           Логин
@@ -208,9 +237,28 @@ function Gate({ offline, onEnter }: { offline: boolean; onEnter: () => void }) {
   );
 }
 
+/** Последние ответы. Раздел открывается сразу с ними, а свежие данные приходят следом. */
+const cache = new Map<string, unknown>();
+const warming = new Set<string>();
+
+function remember(path: string, value: unknown) {
+  cache.delete(path);
+  cache.set(path, value);
+  if (cache.size > 60) cache.delete(cache.keys().next().value!);
+}
+
+function warmUp(path: string) {
+  if (cache.has(path) || warming.has(path)) return;
+  warming.add(path);
+  void call(path)
+    .then((value) => remember(path, value))
+    .catch(() => undefined)
+    .finally(() => warming.delete(path));
+}
+
 /** Одиночный запрос с автообновлением. */
 function useLive<T>(path: string, lock: () => void, every = 15_000) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(() => (cache.get(path) as T | undefined) ?? null);
   const [failed, setFailed] = useState("");
   useEffect(() => {
     let off = false;
@@ -218,6 +266,7 @@ function useLive<T>(path: string, lock: () => void, every = 15_000) {
       if (document.hidden) return;
       call<T>(path).then(
         (value) => {
+          remember(path, value);
           if (off) return;
           setData(value);
           setFailed("");
@@ -241,18 +290,21 @@ function useLive<T>(path: string, lock: () => void, every = 15_000) {
 
 /** Список с догрузкой. Пока открыта только первая порция, сам показывает новое. */
 function useList<T extends { id: string | number }>(name: string, filter: Record<string, string>, lock: () => void, cursor: (rows: T[]) => string) {
-  const [state, setState] = useState<{ rows: T[]; more: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
   const deep = useRef(false);
   const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value)).toString();
+  const path = `admin/${name}?${query}`;
+  const [state, setState] = useState<Page<T> | null>(() => (cache.get(path) as Page<T> | undefined) ?? null);
+  const opened = useRef(false);
 
   const load = useCallback(
     async (tail: string) => {
       const id = ++run.current;
       try {
-        const page = await call<Page<T>>(`admin/${name}?${query}${tail && `&${tail}`}`);
+        const page = await call<Page<T>>(tail ? `${path}&${tail}` : path);
+        if (!tail) remember(path, page);
         if (id !== run.current) return;
         setFailed(false);
         setState((old) => {
@@ -266,13 +318,16 @@ function useList<T extends { id: string | number }>(name: string, filter: Record
         else setFailed(true);
       }
     },
-    [lock, name, query],
+    [lock, path],
   );
 
   useEffect(() => {
     deep.current = false;
-    // Небольшая пауза: поиск не дёргает сервер на каждую букву
-    const first = window.setTimeout(() => void load(""), 180);
+    const known = cache.get(path) as Page<T> | undefined;
+    if (known) setState(known);
+    // Раздел грузится сразу, а поиск ждёт паузы и не дёргает сервер на каждую букву
+    const first = window.setTimeout(() => void load(""), opened.current ? 160 : 0);
+    opened.current = true;
     const timer = window.setInterval(() => {
       if (!deep.current && !document.hidden) void load("");
     }, 10_000);
@@ -281,7 +336,7 @@ function useList<T extends { id: string | number }>(name: string, filter: Record
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, [load]);
+  }, [load, path]);
 
   const more = async () => {
     if (!state || busy) return;
@@ -309,7 +364,7 @@ const byId = (rows: { id: number }[]) => `before=${rows[rows.length - 1].id}`;
 
 function Overview({ lock }: { lock: () => void }) {
   const { data, failed } = useLive<Summary>("admin/summary", lock);
-  if (!data) return <p className="bad">{failed}</p>;
+  if (!data) return failed ? <p className="bad">{failed}</p> : <h1>Обзор</h1>;
   return (
     <>
       <h1>Обзор</h1>
@@ -428,7 +483,7 @@ function Users({ lock }: { lock: () => void }) {
           </thead>
           <tbody>
             {list.rows.map((user) => (
-              <tr key={user.id} onClick={() => navigate(`${HOME}/users/${user.id}`)}>
+              <tr key={user.id} onPointerEnter={() => warmUp(`admin/users/${user.id}`)} onClick={() => navigate(`${HOME}/users/${user.id}`)}>
                 <td>
                   <Link to={`${HOME}/users/${user.id}`} onClick={(event) => event.stopPropagation()}>{user.name}</Link>
                   <span className="meta">{user.email}</span>
@@ -509,10 +564,10 @@ function Profile({ id, lock }: { id: string; lock: () => void }) {
           </ul>
         </section>
       </div>
-      <div className="seg">
+      <Glide className="seg">
         <button type="button" aria-pressed={tab === "frames"} onClick={() => setTab("frames")}>Кадры</button>
         <button type="button" aria-pressed={tab === "log"} onClick={() => setTab("log")}>Действия</button>
-      </div>
+      </Glide>
       {tab === "frames" ? <Frames user={id} lock={lock} /> : <Journal user={id} lock={lock} />}
     </>
   );

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { Glide, Range, Roll } from "../components/Motion";
+import { Logo, Mark } from "../components/Logo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icons";
 import { SiteMenu, ThemeButton } from "../components/Chrome";
@@ -70,7 +72,15 @@ function RatioShape({ ratio }: { ratio: Ratio }) {
   const k = 17 / Math.max(w, h);
   return (
     <svg width="20" height="20" {...stroke}>
-      <rect x={12 - (w * k) / 2} y={12 - (h * k) / 2} width={w * k} height={h * k} rx="2" />
+      <rect
+        className="ratio-shape"
+        x={12 - (w * k) / 2}
+        y={12 - (h * k) / 2}
+        width={w * k}
+        height={h * k}
+        rx="2"
+        style={{ x: `${12 - (w * k) / 2}px`, y: `${12 - (h * k) / 2}px`, width: `${w * k}px`, height: `${h * k}px` } as CSSProperties}
+      />
     </svg>
   );
 }
@@ -531,7 +541,7 @@ export function Studio() {
     <div ref={studioRef} className={`studio${tool === "generate" ? "" : " panel"}${reviewing ? " reviewing" : ""}`}>
       <header className="studio-top">
         <Link to="/" className="word" aria-label="Augen">
-          A<span>ugen</span>
+          <Logo />
         </Link>
         <h1>
           <input
@@ -543,8 +553,12 @@ export function Studio() {
         </h1>
         <div className="grow">
           <Link to="/account" className="credit-link" aria-label={tokensLabel(settings.lang, settings.credits)}>
-            <span className="credit-full">{tokensLabel(settings.lang, settings.credits)}</span>
-            <span className="credit-short">{formatInt(settings.credits, settings.lang)}</span>
+            <span className="credit-full">
+              <Roll text={tokensLabel(settings.lang, settings.credits)} order={settings.credits} />
+            </span>
+            <span className="credit-short">
+              <Roll text={formatInt(settings.credits, settings.lang)} order={settings.credits} />
+            </span>
           </Link>
           <div className="lang-mini">
             <button type="button" aria-pressed={settings.lang === "ru"} onClick={() => setLang("ru")}>
@@ -570,7 +584,7 @@ export function Studio() {
         </div>
       </header>
 
-      <nav ref={railRef} className="rail" aria-label={t.navSpace}>
+      <Glide as="nav" box={railRef} className="rail" aria-label={t.navSpace}>
         {TOOLS.map((item) => (
           <button
             key={item}
@@ -587,7 +601,7 @@ export function Studio() {
             <span>{t.tools[item]}</span>
           </button>
         ))}
-      </nav>
+      </Glide>
 
       <div
         className={over ? "canvas over" : "canvas"}
@@ -613,7 +627,10 @@ export function Studio() {
         {phase.type === "generating" ? (
           <div className="fit skeleton" style={{ ["--rw" as string]: skelW, ["--rh" as string]: skelH }}>
             <div className="meter pulse" />
-            <span className="num">{statusCopy}</span>
+            <Mark className="skeleton-eye" />
+            <span className="num">
+              <Roll text={statusCopy} />
+            </span>
             <button type="button" className="textbtn skeleton-cancel" onClick={cancelGenerate}>
               {t.cancel}
             </button>
@@ -642,8 +659,8 @@ export function Studio() {
           <div className="choices" style={choiceGrid(choices)}>
             <p>{t.chooseOne}</p>
             <div className="choices-row">
-              {choices.map((frame) => (
-                <button type="button" key={frame.url} onClick={() => void pick(frame)}>
+              {choices.map((frame, index) => (
+                <button type="button" key={frame.url} style={{ ["--i" as string]: index }} onClick={() => void pick(frame)}>
                   <img src={frame.url} alt={pending} />
                 </button>
               ))}
@@ -797,10 +814,11 @@ export function Studio() {
             </button>
             <p>{t.dropOr}</p>
             <div className="empty-examples">
-              {t.examples.map((example) => (
+              {t.examples.map((example, index) => (
                 <button
                   type="button"
                   key={example}
+                  style={{ ["--i" as string]: index }}
                   onClick={() => {
                     setPrompt(example);
                     void generate(example);
@@ -843,7 +861,7 @@ export function Studio() {
           </div>
         ) : null}
         {project.versions.length > 0 ? (
-          <div className="versions" role="group" aria-label={t.history}>
+          <Glide key={project.id} className="versions" role="group" aria-label={t.history}>
             {project.versions.map((version, index) => (
               <button
                 type="button"
@@ -860,35 +878,35 @@ export function Studio() {
                 <img src={version.thumb || version.url} alt="" />
               </button>
             ))}
-          </div>
+          </Glide>
         ) : null}
       </div>
 
       {tool !== "generate" ? (
         <aside className="inspector">
           <header>
-            <h2>{t.tools[tool]}</h2>
+            <h2 key={tool}>{t.tools[tool]}</h2>
             <span className="inspector-cost">{tokensLabel(settings.lang, price)}</span>
             <button type="button" className="textbtn" onClick={() => setTool("generate")}>
               {t.close}
             </button>
           </header>
-          <div className="inspector-body">
+          <div className="inspector-body" key={tool}>
             {MASK_TOOLS.has(tool) ? (
               <>
-                <div className="seg">
+                <Glide className="seg">
                   <button type="button" aria-pressed={mode === "brush"} onClick={() => setMode("brush")}>
                     {t.brush}
                   </button>
                   <button type="button" aria-pressed={mode === "lasso"} onClick={() => setMode("lasso")}>
                     {t.lasso}
                   </button>
-                </div>
+                </Glide>
                 {mode === "brush" ? (
                   <label className="slider">
                     <span>{t.brushSize}</span>
                     <span>{brush}</span>
-                    <input type="range" min={16} max={160} value={brush} onChange={(event) => setBrush(Number(event.target.value))} />
+                    <Range min={16} max={160} value={brush} onChange={(event) => setBrush(Number(event.target.value))} />
                   </label>
                 ) : (
                   <button type="button" className="textbtn" onClick={() => rasterize(lasso)}>
@@ -921,7 +939,7 @@ export function Studio() {
 
             {tool === "expand" ? (
               <>
-                <div className="seg">
+                <Glide className="seg">
                   <button type="button" aria-pressed={expandMode === "all"} onClick={() => setExpandMode("all")}>
                     {t.expandAll}
                   </button>
@@ -931,12 +949,11 @@ export function Studio() {
                   <button type="button" aria-pressed={expandMode === "y"} onClick={() => setExpandMode("y")}>
                     {t.expandY}
                   </button>
-                </div>
+                </Glide>
                 <label className="slider">
                   <span>{t.expandAmount}</span>
                   <span>{Math.round(grow * 100)}%</span>
-                  <input
-                    type="range"
+                  <Range
                     min={15}
                     max={60}
                     value={Math.round(grow * 100)}
@@ -947,14 +964,14 @@ export function Studio() {
             ) : null}
 
             {tool === "upscale" ? (
-              <div className="seg">
+              <Glide className="seg">
                 <button type="button" aria-pressed={factor === 2} onClick={() => setFactor(2)}>
                   2×
                 </button>
                 <button type="button" aria-pressed={factor === 4} onClick={() => setFactor(4)}>
                   4×
                 </button>
-              </div>
+              </Glide>
             ) : null}
 
             {tool === "retouch" ? (
@@ -973,8 +990,7 @@ export function Studio() {
                       {Math.round(grade[key] * 100) > 0 && key !== "smooth" ? "+" : ""}
                       {Math.round(grade[key] * 100)}
                     </span>
-                    <input
-                      type="range"
+                    <Range
                       min={min}
                       max={max}
                       value={Math.round(grade[key] * (key === "smooth" ? 100 : 100))}
@@ -1001,7 +1017,7 @@ export function Studio() {
         {reviewing ? (
           <p className="bar-note">{phase.type === "preview" ? phase.prompt : ""}</p>
         ) : hint ? (
-          <p className="bar-warn">{t.markArea}</p>
+          <p className="bar-warn" role="alert">{t.markArea}</p>
         ) : showPrompt ? (
           <input
             ref={inputRef}
@@ -1020,17 +1036,17 @@ export function Studio() {
               <div className="menu-wrap" onPointerDown={(event) => event.stopPropagation()}>
                 <button type="button" className="quiet" aria-expanded={menu} aria-label={t.ratioLabel} onClick={() => setMenu((value) => !value)}>
                   <RatioShape ratio={project.ratio} />
-                  {project.ratio}
+                  <Roll text={project.ratio} order={ratioValue(project.ratio)} />
                   <svg className="chevron" width="14" height="14" {...stroke}>
                     <path d="M6 14.5 12 8.5l6 6" />
                   </svg>
                 </button>
-                {menu ? (
-                  <div className="menu" role="listbox" aria-label={t.ratioLabel}>
-                    {RATIOS.map((ratio) => (
+                <Glide className="menu" data-open={menu || undefined} inert={!menu} role="group" aria-label={t.ratioLabel}>
+                    {RATIOS.map((ratio, index) => (
                       <button
                         type="button"
                         key={ratio}
+                        style={{ ["--i" as string]: RATIOS.length - index }}
                         aria-pressed={project.ratio === ratio}
                         onClick={() => {
                           setRatio(ratio);
@@ -1041,18 +1057,19 @@ export function Studio() {
                         {ratio}
                       </button>
                     ))}
-                  </div>
-                ) : null}
+                </Glide>
               </div>
               <div className="stepper">
-                <svg width="20" height="20" {...stroke}>
+                <svg key={count} className="stack-icon" width="20" height="20" {...stroke}>
                   <rect x="3.5" y="7.5" width="13" height="13" rx="2.5" />
                   <path d="M7.5 3.5H18a2.5 2.5 0 0 1 2.5 2.5v10.5" />
                 </svg>
-                <button type="button" className="quiet" aria-label={t.less} onClick={() => setCount((value) => Math.max(1, value - 1))}>
-                  −
+                <button type="button" className="quiet" aria-label={t.less} disabled={count <= 1} onClick={() => setCount((value) => Math.max(1, value - 1))}>
+                  <svg width="16" height="16" {...stroke}>
+                    <path d="M6 12h12" />
+                  </svg>
                 </button>
-                <span>{Math.min(count, LIMITS.variants)}</span>
+                <Roll text={String(Math.min(count, LIMITS.variants))} order={count} />
                 <button
                   type="button"
                   className="quiet"
@@ -1061,12 +1078,16 @@ export function Studio() {
                   disabled={count >= LIMITS.variants}
                   onClick={() => setCount((value) => Math.min(LIMITS.variants, value + 1))}
                 >
-                  +
+                  <svg width="16" height="16" {...stroke}>
+                    <path d="M6 12h12M12 6v12" />
+                  </svg>
                 </button>
               </div>
             </>
           ) : null}
-          {!reviewing ? <span className="cost">{tokensLabel(settings.lang, price)}</span> : null}
+          {!reviewing ? <span className="cost">
+              <Roll text={tokensLabel(settings.lang, price)} order={price} />
+            </span> : null}
           {reviewing ? (
             <>
               <button type="button" className="btn" onClick={() => setPhase({ type: "idle" })}>
@@ -1077,8 +1098,8 @@ export function Studio() {
               </button>
             </>
           ) : (
-            <button type="submit" className="btn primary" disabled={busy || (tool !== "generate" && !current)}>
-              {t.acts[tool]}
+            <button type="submit" className={busy ? "btn primary working" : "btn primary"} disabled={busy || (tool !== "generate" && !current)}>
+              <Roll text={t.acts[tool]} />
             </button>
           )}
         </div>
@@ -1087,7 +1108,7 @@ export function Studio() {
       {exportOpen && current ? (
         <Dialog title={t.exportTitle} closeLabel={t.close} onClose={() => setExportOpen(false)}>
           <div className="field-label">{t.format}</div>
-          <div className="seg">
+          <Glide className="seg">
             {[
               ["image/jpeg", "JPG"],
               ["image/png", "PNG"],
@@ -1097,9 +1118,9 @@ export function Studio() {
                 {label}
               </button>
             ))}
-          </div>
+          </Glide>
           <div className="field-label">{t.exportSize}</div>
-          <div className="seg">
+          <Glide className="seg">
             <button type="button" aria-pressed={edge === allowed} onClick={() => setEdge(allowed)}>
               {t.inFrame} {allowed}
             </button>
@@ -1108,7 +1129,7 @@ export function Studio() {
                 {t.smaller} {half}
               </button>
             ) : null}
-          </div>
+          </Glide>
           {LIMITS.watermark ? <p className="meta">{t.watermarkNote}</p> : null}
           {LIMITS.maxEdge < native ? (
             <p className="meta">

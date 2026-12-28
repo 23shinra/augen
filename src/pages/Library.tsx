@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Glide } from "../components/Motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Footer, Top } from "../components/Chrome";
 import { Dialog } from "../components/Dialog";
@@ -110,7 +111,7 @@ export function Library() {
         </div>
         {works.length > 0 ? (
           <div className="lib-tools">
-            <div className="seg">
+            <Glide className="seg">
               {(
                 [
                   ["all", t.all],
@@ -122,7 +123,7 @@ export function Library() {
                   {label}
                 </button>
               ))}
-            </div>
+            </Glide>
             <div className="lib-search">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
                 <circle cx="8.8" cy="8.8" r="5.3" />

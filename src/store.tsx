@@ -146,7 +146,9 @@ export function Provider({ children }: { children: ReactNode }) {
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = look.theme === "dark" ? "#0d0e0f" : "#f3f4f4";
   }, [look]);
 
-  useEffect(() => storeUser(user), [user]);
+  useEffect(() => {
+    storeUser(user);
+  }, [user]);
 
   const calls = useMemo(() => {
     const leave = () => {

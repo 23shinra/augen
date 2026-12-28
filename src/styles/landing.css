@@ -29,6 +29,10 @@
 }
 .hero-body { padding-block: calc(var(--header) + 24px) clamp(24px, 3.4vw, 48px); }
 .hero h1 { font-size: var(--t-hero); line-height: 1; letter-spacing: -0.035em; margin-left: -0.035em; }
+/* Запас снизу: Safari при размытии обрезает хвост «g» по границе строки */
+.hero h1 span { padding-bottom: 0.25em; margin-bottom: -0.25em; }
+.hero h1 .mark { margin: 0 0.07em 0 0.035em; }
+.hero h1 .mark-pupil { fill: #fff; }
 .hero-foot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);

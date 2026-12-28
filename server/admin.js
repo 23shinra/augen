@@ -49,7 +49,7 @@ function summary() {
     failed: one("SELECT COUNT(*) FROM events WHERE type = 'generate' AND json_extract(detail, '$.ok') = 0"),
     bytes: one("SELECT COALESCE(SUM(size), 0) FROM works"),
     paid: one("SELECT COALESCE(SUM(amount), 0) FROM payments"),
-    sold: one("SELECT COALESCE(SUM(tokens), 0) FROM payments"),
+    sold: one("SELECT COALESCE(SUM(tokens), 0) FROM payments") + one("SELECT COALESCE(SUM(json_extract(detail, '$.amount')), 0) FROM events WHERE type = 'gift'"),
     spent: one("SELECT COALESCE(SUM(json_extract(detail, '$.amount')), 0) FROM events WHERE type = 'spend'"),
     days,
   };
@@ -59,7 +59,7 @@ function users(query) {
   const offset = Math.max(0, Number(query.get("offset")) || 0);
   const order = { created: "u.created DESC", works: "works DESC, u.seen DESC", paid: "paid DESC, u.seen DESC" }[query.get("sort")] ?? "u.seen DESC";
   return page(
-    sql(`${USER} WHERE low(u.email) LIKE $text ESCAPE '\\' OR low(u.name) LIKE $text ESCAPE '\\' OR u.ip LIKE $text ESCAPE '\\'
+    sql(`${USER} WHERE $text = '%%' OR low(u.email) LIKE $text ESCAPE '\\' OR low(u.name) LIKE $text ESCAPE '\\' OR u.ip LIKE $text ESCAPE '\\'
       ORDER BY ${order}, u.id LIMIT ${PAGE + 1} OFFSET $offset`).all({ text: search(query), offset }),
   );
 }
@@ -72,7 +72,7 @@ function works(query) {
   return page(
     sql(`SELECT w.id, w.user, w.prompt, w.kind, w.op, w.width, w.height, w.size, w.at, u.name, u.email
       FROM works w JOIN users u ON u.id = w.user
-      WHERE ($user = '' OR w.user = $user) AND ($kind = '' OR w.kind = $kind) AND low(w.prompt) LIKE $text ESCAPE '\\'
+      WHERE ($user = '' OR w.user = $user) AND ($kind = '' OR w.kind = $kind) AND ($text = '%%' OR low(w.prompt) LIKE $text ESCAPE '\\')
       ORDER BY w.at DESC, w.id LIMIT ${PAGE + 1} OFFSET $offset`).all({ user, kind, text, offset }),
   );
 }
@@ -86,7 +86,7 @@ function events(query) {
     sql(`SELECT e.id, e.at, e.user, e.type, e.detail, e.ip, e.agent, u.name, u.email
       FROM events e LEFT JOIN users u ON u.id = e.user
       WHERE e.id < $before AND ($user = '' OR e.user = $user) AND ($type = '' OR e.type = $type OR e.type LIKE $type || '.%')
-        AND (low(e.detail) LIKE $text ESCAPE '\\' OR e.ip LIKE $text ESCAPE '\\' OR low(u.email) LIKE $text ESCAPE '\\' OR low(u.name) LIKE $text ESCAPE '\\')
+        AND ($text = '%%' OR low(e.detail) LIKE $text ESCAPE '\\' OR e.ip LIKE $text ESCAPE '\\' OR low(u.email) LIKE $text ESCAPE '\\' OR low(u.name) LIKE $text ESCAPE '\\')
       ORDER BY e.id DESC LIMIT ${PAGE + 1}`).all({ before, user, type, text }),
   );
   return { rows: parse(found.rows), more: found.more };

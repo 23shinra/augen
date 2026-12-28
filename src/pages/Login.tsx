@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Logo } from "../components/Logo";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { ApiError, call } from "../api";
 import { ThemeButton } from "../components/Chrome";
+import { BornPhoto } from "../components/BornPhoto";
 import { Dialog } from "../components/Dialog";
 import { copy } from "../i18n";
 import { photo, preview } from "../photos";
@@ -15,7 +17,7 @@ const PORTRAIT = "/media/portrait.jpg";
 
 type Way = { next?: string; state?: unknown } | null;
 
-/** Вход и регистрация. Портрет наводится на резкость, пока заполняются поля. */
+/** Вход и регистрация. Портрет рождается из шума по кругу, а заполненные поля его закрепляют. */
 export function Login() {
   const { user, settings, signIn, setLang } = useApp();
   const t = copy[settings.lang];
@@ -94,12 +96,10 @@ export function Login() {
         <div className="login-shot">
           <img src={src} style={preview(PORTRAIT)} alt="" fetchPriority="high" />
           <div className="login-blur" style={preview(PORTRAIT)} />
-          <svg className="login-aim" viewBox="0 0 100 44" preserveAspectRatio="none" fill="none" stroke="#fff" aria-hidden>
-            <path d="M0 11V0H9M91 0h9v11M100 33v11h-9M9 44H0V33" />
-          </svg>
+          <BornPhoto src={src} calm={focus} />
         </div>
         <Link to="/" className="word">
-          Augen
+          <Logo />
         </Link>
       </div>
 

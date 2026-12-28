@@ -1,24 +1,36 @@
 /* Админка: рабочий экран, плотнее сайта, но из тех же деталей */
-.admin > header {
+.admin { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
+.side {
   position: sticky;
   top: 0;
-  z-index: 20;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 16px 20px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+.side .word { align-self: flex-start; padding: 4px 12px; font-size: 28px; }
+.side nav { display: grid; gap: 2px; margin-top: 32px; }
+.side nav a {
   display: flex;
   align-items: center;
-  gap: 36px;
-  height: 64px;
-  padding-inline: var(--gutter);
-  background: var(--glass);
-  backdrop-filter: blur(20px) saturate(1.4);
-  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  height: 46px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 16px;
 }
-.admin > header nav { display: flex; gap: 26px; height: 100%; }
-.admin > header nav a { display: flex; align-items: center; color: var(--muted); font-size: 15px; border-block: 2px solid transparent; }
-.admin > header nav a:hover, .admin > header nav a[aria-current="page"] { color: var(--ink); }
-.admin > header nav a[aria-current="page"] { border-bottom-color: var(--accent); }
-.admin > header > div { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.admin > header .icon-btn { color: var(--muted); }
-.admin main { width: min(1520px, 100%); margin: 0 auto; padding: 40px var(--gutter) 96px; }
+.side nav a:hover { color: var(--ink); background: var(--line); }
+.side nav a[aria-current="page"] { color: var(--ink); background: var(--sunken); font-weight: 500; }
+.side nav a[aria-current="page"] svg { color: var(--accent); }
+.side nav small { margin-left: auto; color: var(--muted); font-size: var(--t-small); font-weight: 400; font-variant-numeric: tabular-nums; }
+.side-foot { margin-top: auto; display: flex; align-items: center; gap: 18px; padding-left: 12px; font-size: 15px; color: var(--muted); }
+.side-foot a { white-space: nowrap; }
+.side-foot a:hover, .side-foot button:hover { color: var(--ink); }
+.side-foot .theme-btn { margin-left: auto; }
+.admin main { width: min(1440px, 100%); min-width: 0; padding: 36px clamp(24px, 3vw, 48px) 96px; }
 .admin h1 { font-size: 40px; margin-bottom: 28px; overflow-wrap: anywhere; }
 .admin h2 { font: 500 17px / 1.3 var(--font); letter-spacing: -0.01em; }
 .admin .bad { color: var(--accent); }
@@ -69,7 +81,8 @@
 .dossier section { min-width: 0; }
 .dossier h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
 .dossier section > .meta { padding-top: 12px; }
-.dossier dl, .dossier ul { margin: 0; padding: 0; list-style: none; font-size: 15px; max-height: 330px; overflow-y: auto; }
+.dossier dl, .dossier ul { margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.dossier ul { max-height: 330px; overflow-y: auto; }
 .dossier dl > div, .dossier li { display: flex; gap: 6px 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .dossier dt { flex: 0 0 104px; color: var(--muted); }
 .dossier dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
@@ -100,19 +113,41 @@
 .journal .what { overflow-wrap: anywhere; }
 .journal q { display: block; color: var(--muted); quotes: none; }
 .journal li > .meta { text-align: right; overflow-wrap: anywhere; }
-.admin a:not(.btn, .word):hover { color: var(--accent); }
+.admin main a:not(.btn):hover { color: var(--accent); }
 
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: var(--gutter); }
 .gate form { width: min(360px, 100%); display: grid; gap: 16px; }
 .gate h1 { font-size: 40px; margin-bottom: 12px; }
 .gate .bad { min-height: 24px; color: var(--accent); }
 
+@media (max-width: 1180px) and (min-width: 861px) {
+  .admin { grid-template-columns: 208px minmax(0, 1fr); }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+  .people td, .people th { padding-right: 12px; }
+  .journal li { grid-template-columns: 112px 120px minmax(0, 1fr) 150px; gap: 4px 14px; }
+  .journal.solo li { grid-template-columns: 112px minmax(0, 1fr) 150px; }
+}
+
 @media (max-width: 860px) {
-  .admin > header { flex-wrap: wrap; gap: 0; height: auto; padding-top: 6px; }
-  .admin > header nav { order: 3; width: 100%; height: 44px; gap: 22px; overflow-x: auto; scrollbar-width: none; }
-  .admin > header nav a { white-space: nowrap; }
-  .admin > header .theme-btn { display: inline-grid; }
-  .admin main { padding-block: 24px 64px; }
+  .admin { display: block; }
+  .side { position: static; height: auto; flex-direction: row; align-items: center; padding: 8px var(--gutter) 0; border: 0; background: none; }
+  .side .word { padding-inline: 0; align-self: center; font-size: 25px; }
+  .side-foot { margin: 0 -11px 0 auto; gap: 16px; }
+  .side-foot .theme-btn { margin-left: -6px; }
+  .side nav {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .side nav a, .side nav a:hover { flex-direction: column; justify-content: center; gap: 3px; height: 52px; padding: 0; font-size: 12px; background: none; }
+  .side nav small { display: none; }
+  .admin main { padding: 20px var(--gutter) calc(110px + env(safe-area-inset-bottom)); }
   .admin h1 { font-size: 34px; margin-bottom: 20px; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
   .charts, .dossier { grid-template-columns: minmax(0, 1fr); gap: 32px; }
