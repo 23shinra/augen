@@ -1,11 +1,16 @@
 import type { Project, Work } from "./types";
 
-const DB_NAME = "augen";
+/**
+ * База браузера. У каждого аккаунта своя: открытый проект и кадры, которые ещё не ушли на сервер.
+ * "augen" без номера — база времён, когда аккаунтов не было.
+ */
+export const OLD_DB = "augen";
+export const userDb = (user: string) => `augen-${user}`;
 const DB_VERSION = 1;
 
-function openDb() {
+function openDb(name: string) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    const request = indexedDB.open(name, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains("works")) db.createObjectStore("works", { keyPath: "id" });
@@ -24,8 +29,8 @@ async function txDone(tx: IDBTransaction) {
   });
 }
 
-export async function dbGetAllWorks() {
-  const db = await openDb();
+export async function dbGetAllWorks(name: string) {
+  const db = await openDb(name);
   const tx = db.transaction("works", "readonly");
   const request = tx.objectStore("works").getAll();
   const works = await new Promise<Work[]>((resolve, reject) => {
@@ -36,16 +41,16 @@ export async function dbGetAllWorks() {
   return works;
 }
 
-export async function dbPutWork(work: Work) {
-  const db = await openDb();
+export async function dbPutWork(name: string, work: Work) {
+  const db = await openDb(name);
   const tx = db.transaction("works", "readwrite");
   tx.objectStore("works").put(work);
   await txDone(tx);
   db.close();
 }
 
-export async function dbDeleteWorks(ids: string[]) {
-  const db = await openDb();
+export async function dbDeleteWorks(name: string, ids: string[]) {
+  const db = await openDb(name);
   const tx = db.transaction("works", "readwrite");
   const store = tx.objectStore("works");
   ids.forEach((id) => store.delete(id));
@@ -53,8 +58,8 @@ export async function dbDeleteWorks(ids: string[]) {
   db.close();
 }
 
-export async function dbGetProject() {
-  const db = await openDb();
+export async function dbGetProject(name: string) {
+  const db = await openDb(name);
   const tx = db.transaction("meta", "readonly");
   const request = tx.objectStore("meta").get("project");
   const row = await new Promise<{ project?: Project } | undefined>((resolve, reject) => {
@@ -65,8 +70,8 @@ export async function dbGetProject() {
   return row?.project ?? null;
 }
 
-export async function dbPutProject(project: Project) {
-  const db = await openDb();
+export async function dbPutProject(name: string, project: Project) {
+  const db = await openDb(name);
   const tx = db.transaction("meta", "readwrite");
   tx.objectStore("meta").put({ id: "project", project });
   await txDone(tx);

@@ -1,6 +1,6 @@
 export type Theme = "light" | "dark";
 export type Lang = "ru" | "en";
-export type PackId = "t1000" | "t5000" | "t25000";
+export type PackId = "t2500" | "t10000" | "t50000";
 export type Ratio = "1:1" | "3:2" | "2:3" | "4:5" | "16:9";
 export type Tool =
   | "generate"
@@ -40,9 +40,19 @@ export type Project = {
 export type Payment = {
   id: string;
   at: number;
-  packId: PackId;
+  /** Может быть пакетом, которого уже нет в продаже. */
+  packId: string;
   tokens: number;
   amount: number;
+};
+
+/** Пользователь, как его отдаёт сервер. */
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  credits: number;
+  payments: Payment[];
 };
 
 export type Settings = {

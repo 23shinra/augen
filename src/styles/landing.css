@@ -1,0 +1,281 @@
+/* Первый экран: фотография под шапкой, интерфейс лежит на ней */
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: max(100svh, 640px);
+  margin-top: calc(var(--header) * -1);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #131516;
+  color: #fff;
+}
+.hero-photo { position: absolute; inset: 0; z-index: -1; }
+.hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
+/* Затемнение рассчитано и на светлые созданные кадры */
+.hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(8 9 10 / 0.6), rgb(8 9 10 / 0) 200px),
+    linear-gradient(to top, rgb(8 9 10 / 0.84), rgb(8 9 10 / 0.56) 38%, rgb(8 9 10 / 0.3) 62%, rgb(8 9 10 / 0) 88%);
+}
+/* Исходный пейзаж тёмный снизу сам по себе. Своему кадру нужна полная подложка */
+.hero.calm .hero-photo::after {
+  background:
+    linear-gradient(rgb(8 9 10 / 0.42), rgb(8 9 10 / 0) 160px),
+    linear-gradient(to top, rgb(8 9 10 / 0.72), rgb(8 9 10 / 0.3) 36%, rgb(8 9 10 / 0) 62%);
+}
+.hero-body { padding-block: calc(var(--header) + 24px) clamp(24px, 3.4vw, 48px); }
+.hero h1 { font-size: var(--t-hero); line-height: 1; letter-spacing: -0.035em; margin-left: -0.035em; }
+.hero-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 32px clamp(32px, 6vw, 112px);
+  align-items: start;
+  margin-top: clamp(16px, 2.4vw, 36px);
+}
+.hero-lead { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.hero-lead p { font-size: clamp(20px, 1.9vw, 28px); line-height: 1.3; letter-spacing: -0.015em; text-wrap: balance; }
+.hero .btn, .close-band .btn { border-color: rgb(255 255 255 / 0.45); color: #fff; }
+.hero .btn:hover, .close-band .btn:hover { background: rgb(255 255 255 / 0.14); }
+.hero-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border-radius: 999px;
+  background: rgb(20 22 23 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.24);
+  backdrop-filter: blur(22px) saturate(1.3);
+  transition: border-color 180ms;
+}
+.hero-form:focus-within { border-color: #fff; }
+.hero-form input { flex: 1; min-width: 0; height: 50px; border: 0; background: none; padding: 0 8px 0 20px; font-size: 17px; }
+.hero-form input::placeholder { color: rgb(255 255 255 / 0.76); }
+.hero-form .btn { height: 50px; padding: 0 26px; background: #fff; border-color: #fff; color: #131516; }
+.hero-form .btn:hover { background: rgb(255 255 255 / 0.88); }
+.hero-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hero-examples button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  font-size: var(--t-small);
+  color: #fff;
+  transition: background 160ms;
+}
+.hero-examples button:hover { background: rgb(255 255 255 / 0.24); }
+.hero-examples button:disabled { opacity: 0.55; cursor: default; }
+.hero-caption { margin-top: 16px; min-height: 1.5em; font-size: var(--t-small); color: rgb(255 255 255 / 0.84); }
+.hero-caption a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.hero :focus-visible, .close-band :focus-visible { outline-color: #fff; }
+
+.land-section { padding-top: var(--gap-section); }
+.land-section h2 { margin-bottom: clamp(28px, 3.6vw, 56px); }
+
+/* Возможности */
+.cap-stage { height: clamp(300px, 52vw, 780px); max-height: 66svh; }
+.plate-text { display: flex; align-items: center; padding: clamp(20px, 5vw, 80px); background: var(--surface); }
+.plate-text p { max-width: min(9em, 50%); font: 400 clamp(22px, 4vw, 60px) / 1.1 var(--display); letter-spacing: -0.015em; }
+.cap-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.cap-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--r-m);
+  text-align: left;
+  color: var(--muted);
+  transition: background 200ms var(--ease), color 200ms;
+}
+.cap-list button:hover { color: var(--ink); }
+.cap-list button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+.cap-list strong { font-size: var(--t-3); font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; }
+.cap-list span { font-size: 15px; color: var(--muted); }
+
+/* Галерея: бесконечные ленты. Без анимаций ленту листают вручную.
+   Ряд не ниже 16vw: иначе на очень широком окне фото не хватит на всю ширину */
+.gallery { --row: max(clamp(150px, 22vw, 380px), 16vw); display: grid; gap: calc(var(--row) * 0.045); overflow: hidden; }
+.gallery-row { position: relative; display: flex; gap: calc(var(--row) * 0.045); height: var(--row); overflow-x: auto; scrollbar-width: none; }
+.land-shot { flex: none; height: var(--row); width: calc(var(--row) * var(--ratio)); overflow: hidden; border-radius: var(--r-s); background: var(--sunken); cursor: zoom-in; }
+.land-shot img { display: block; width: 100%; height: 100%; object-fit: cover; background-size: cover; }
+.land-shot:focus-visible { outline-offset: -3px; }
+
+/* Как это работает */
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 5vw, 88px); }
+.how article { position: relative; padding-top: 28px; }
+.how article::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--ink); transform-origin: left; }
+.how h3 { font: 400 clamp(24px, 2.2vw, 32px) / 1.2 var(--display); text-wrap: balance; }
+.how p { margin-top: 14px; max-width: 24em; color: var(--muted); }
+
+/* Пакеты */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; }
+.plan { display: flex; flex-direction: column; padding: clamp(24px, 2.4vw, 36px); border-radius: var(--r-l); background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.plan h3 { color: var(--muted); font-weight: 400; }
+.plan-note { margin-top: 10px; min-height: 4.5em; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.plan-price { margin-top: 20px; font: 400 clamp(32px, 3.5vw, 54px) / 1.05 var(--display); letter-spacing: -0.02em; white-space: nowrap; }
+.plan-price span { font: 400 0.55em var(--font); }
+.plan-period { margin-top: 10px; color: var(--muted); font-size: 15px; }
+.plan ul { list-style: none; margin: 32px 0; padding: 0; }
+.plan li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.plan li span:first-child { color: var(--muted); }
+.plan li span:last-child { text-align: right; }
+.plan.main {
+  --muted: color-mix(in srgb, var(--bg) 70%, var(--ink));
+  --line: color-mix(in srgb, var(--bg) 18%, var(--ink));
+  padding-block: clamp(36px, 4vw, 60px);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-lg);
+}
+.plan.main .btn { background: var(--bg); border-color: var(--bg); color: var(--ink); }
+.plan.main .btn:hover { opacity: 0.9; }
+
+/* Финал */
+.close-band {
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--gap-section);
+  min-height: min(82svh, 820px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  color: #fff;
+}
+.close-band > img { background-size: cover; background-position: 50%; position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.close-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(8 9 10 / 0.78), rgb(8 9 10 / 0.12) 75%); }
+.close-band .wrap { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 32px; padding-block: clamp(40px, 6vw, 88px); }
+.close-band p { max-width: 9em; font: 400 var(--t-1) / 1.06 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.close-band .btn { background: #fff; border-color: #fff; color: #131516; }
+.close-band .btn:hover { background: rgb(255 255 255 / 0.88); }
+.close-band + .footer { border-top: 0; }
+
+@media (max-width: 860px) {
+  .hero-foot { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .hero-lead { flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; }
+  .hero-lead .btn { height: 44px; padding: 0 20px; font-size: 15px; }
+  .hero-form input { padding-left: 14px; font-size: 16px; }
+  .hero-form .btn { padding: 0 18px; }
+  .hero-examples { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+  .hero-examples button { flex: none; min-height: 40px; }
+  .cap-stage { height: 92vw; max-height: 70svh; }
+  .cap-list strong { font-size: 18px; }
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .close-band .btn { width: 100%; }
+  .plan-price { font-size: 40px; }
+}
+
+/* ---------- Движение ---------- */
+.living { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms linear; }
+.living[data-live] { opacity: 1; }
+.land-flow { position: relative; z-index: 1; background: var(--bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Первый экран стоит на месте, страница наезжает на него */
+  @media (min-height: 700px) {
+    .hero { position: sticky; top: 0; }
+    .land-flow { border-radius: var(--r-l) var(--r-l) 0 0; }
+  }
+  /* Полностью закрытый первый экран не рисуем */
+  [data-past] .hero-photo { visibility: hidden; }
+  [data-motion] .hero-photo { scale: calc(1 + var(--s, 0) * 0.08); }
+  [data-motion] .hero-body { translate: 0 calc(var(--s, 0) * -90px); opacity: calc(1 - var(--s, 0) * 1.35); }
+  /* Созданный кадр медленно приближается, пока его рассматривают */
+  .hero:not(.calm) .hero-photo img:last-of-type { animation: fade 1400ms var(--ease), drift 24s ease-in-out infinite alternate; }
+
+  /* Буквы проступают из тумана */
+  .hero h1 span { display: inline-block; animation: from-mist 1500ms var(--ease) both; animation-delay: calc(180ms + var(--i) * 95ms); }
+  .hero-lead, .hero-form, .hero-examples button, .hero-caption { animation: lift 900ms var(--ease) both; animation-delay: 780ms; }
+  .hero-form { animation-delay: 900ms; }
+  .hero-examples button { animation-delay: 1040ms; }
+  .hero-examples button:nth-child(2) { animation-delay: 1110ms; }
+  .hero-examples button:nth-child(3) { animation-delay: 1180ms; }
+  .hero-examples button:nth-child(4) { animation-delay: 1250ms; }
+  .hero-caption { animation-delay: 1400ms; }
+
+  /* Заголовки поднимаются из-под своей линии */
+  [data-motion] h2[data-reveal] { clip-path: inset(-0.1em -0.1em 100% -0.1em); translate: 0 0.6em; transition: clip-path 1100ms var(--ease), translate 1100ms var(--ease); }
+  [data-motion] h2[data-in] { clip-path: inset(-0.1em -0.1em -0.3em -0.1em); translate: 0 0; }
+
+  /* Сравнение дорастает до полного размера по мере прокрутки */
+  .cap-grow { height: 100%; }
+  [data-motion] .cap-grow { scale: calc(1 - max(0, var(--p, 0) * -1) * 0.12); transform-origin: 50% 100%; }
+  [data-motion] .cap-stage { opacity: 0; transition: opacity 900ms var(--ease); }
+  [data-motion] .cap-stage[data-in] { opacity: 1; }
+  [data-motion] .cap-list button { opacity: 0; translate: 0 24px; transition: background 200ms var(--ease), color 200ms, opacity 800ms var(--ease), translate 800ms var(--ease); }
+  [data-motion] .cap-list[data-in] button { opacity: 1; translate: 0 0; }
+  .cap-list button:nth-child(2) { transition-delay: 0s, 0s, 80ms, 80ms; }
+  .cap-list button:nth-child(3) { transition-delay: 0s, 0s, 160ms, 160ms; }
+  .cap-list button:nth-child(4) { transition-delay: 0s, 0s, 240ms, 240ms; }
+
+  /* Каждое фото — свой маленький слой: один слой на всю ленту Safari на телефоне не вытягивает */
+  .gallery-row { overflow: visible; }
+  .land-shot { position: absolute; inset: 0 auto auto 0; animation: ride var(--time) linear infinite; }
+  .gallery-row:nth-child(even) .land-shot { animation-direction: reverse; }
+  .gallery-row:has(:focus-visible) .land-shot, .paused .land-shot { animation-play-state: paused; }
+  /* После касания :hover залипает, поэтому только для мыши */
+  @media (hover: hover) {
+    .gallery-row:hover .land-shot { animation-play-state: paused; }
+    .land-shot img { transition: scale 900ms var(--ease); }
+    .land-shot:hover img { scale: 1.05; }
+    [data-motion] .gallery-row { opacity: 0; transition: opacity 900ms var(--ease) calc(var(--i) * 140ms); }
+    [data-motion] .gallery-row[data-in] { opacity: 1; }
+  }
+
+  [data-motion] .how article::before { transform: scaleX(0); transition: transform 1300ms var(--ease) calc(var(--i) * 160ms); }
+  [data-motion] .how article[data-in]::before { transform: none; }
+  [data-motion] .how article > * { opacity: 0; translate: 0 28px; transition: opacity 900ms var(--ease) calc(200ms + var(--i) * 160ms), translate 900ms var(--ease) calc(200ms + var(--i) * 160ms); }
+  [data-motion] .how article[data-in] > * { opacity: 1; translate: 0 0; }
+
+  [data-motion] .plan { opacity: 0; translate: 0 72px; transition: opacity 900ms var(--ease) calc(var(--i) * 120ms), translate 1100ms var(--ease) calc(var(--i) * 120ms), scale 300ms var(--ease); }
+  [data-motion] .plan[data-in] { opacity: 1; translate: 0 0; }
+  @media (hover: hover) { .plan:hover { scale: 1.012; } }
+
+  [data-motion] .close-band > img { scale: calc(1.16 - var(--p, 0) * 0.12); }
+  [data-motion] .close-band p span { display: inline-block; opacity: 0; translate: 0 0.5em; filter: blur(12px); transition: opacity 1100ms var(--ease), translate 1100ms var(--ease), filter 1100ms var(--ease); transition-delay: calc(var(--i) * 130ms); }
+  [data-motion] .close-band p[data-in] span { opacity: 1; translate: 0 0; filter: none; }
+}
+.cap-grow { height: 100%; }
+@keyframes from-mist { from { opacity: 0; transform: translateY(0.18em); filter: blur(22px); } }
+@keyframes lift { from { opacity: 0; transform: translateY(22px); } }
+@keyframes drift { from { transform: scale(1.01); } to { transform: scale(1.1) translate(-1%, -1%); } }
+@keyframes ride {
+  from { transform: translate3d(calc(var(--from) * var(--row)), 0, 0); }
+  to { transform: translate3d(calc(var(--to) * var(--row)), 0, 0); }
+}
+
+/* ---------- Телефон: карточки листаются вбок и прилипают ---------- */
+@media (max-width: 860px) {
+  .cap-list, .plans {
+    display: flex;
+    align-items: stretch;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 28px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .cap-list { gap: 4px; margin-top: 12px; padding-bottom: 4px; }
+  .cap-list button { flex: 0 0 min(62%, 260px); padding: 16px; scroll-snap-align: center; }
+  .plans { gap: 12px; }
+  .plan, .plan.main { flex: 0 0 min(84%, 360px); padding: 26px 24px 24px; scroll-snap-align: center; box-shadow: 0 0 0 1px var(--line); }
+  .plan ul { margin: 24px 0; }
+  .plan .btn { margin-top: auto; }
+  /* Соседняя карточка должна быть видна сразу, иначе непонятно, что они листаются */
+  [data-motion] .plan { opacity: 1; translate: 0 0; }
+  .gallery { --row: clamp(150px, 46vw, 260px); }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  [data-motion] h2[data-reveal] { transition-duration: 600ms; }
+  [data-motion] .how article > * { transition-duration: 500ms; transition-delay: 0s; }
+  [data-motion] .how article::before { transition-duration: 700ms; transition-delay: 0s; }
+}
+@media (max-width: 860px) and (max-height: 500px) {
+  .hero { min-height: 100svh; }
+  .hero h1 { font-size: 64px; }
+  .cap-stage { height: 76svh; max-height: none; }
+}

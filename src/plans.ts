@@ -1,7 +1,7 @@
 import type { PackId } from "./types";
 
 /** Одна единица внутреннего токена, тенге. Пакет покупается разово. */
-export const TOKEN_PRICE = 50;
+export const TOKEN_PRICE = 75;
 
 export type Pack = {
   id: PackId;
@@ -11,9 +11,9 @@ export type Pack = {
 };
 
 export const PACKS: Pack[] = [
-  { id: "t1000", tokens: 1000, price: 1000 * TOKEN_PRICE },
-  { id: "t5000", tokens: 5000, price: 5000 * TOKEN_PRICE, main: true },
-  { id: "t25000", tokens: 25000, price: 25000 * TOKEN_PRICE },
+  { id: "t2500", tokens: 2500, price: 2500 * TOKEN_PRICE },
+  { id: "t10000", tokens: 10000, price: 10000 * TOKEN_PRICE, main: true },
+  { id: "t50000", tokens: 50000, price: 50000 * TOKEN_PRICE },
 ];
 
 export const LIMITS = {

@@ -1,0 +1,136 @@
+/* Админка: рабочий экран, плотнее сайта, но из тех же деталей */
+.admin > header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  height: 64px;
+  padding-inline: var(--gutter);
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+}
+.admin > header nav { display: flex; gap: 26px; height: 100%; }
+.admin > header nav a { display: flex; align-items: center; color: var(--muted); font-size: 15px; border-block: 2px solid transparent; }
+.admin > header nav a:hover, .admin > header nav a[aria-current="page"] { color: var(--ink); }
+.admin > header nav a[aria-current="page"] { border-bottom-color: var(--accent); }
+.admin > header > div { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.admin > header .icon-btn { color: var(--muted); }
+.admin main { width: min(1520px, 100%); margin: 0 auto; padding: 40px var(--gutter) 96px; }
+.admin h1 { font-size: 40px; margin-bottom: 28px; overflow-wrap: anywhere; }
+.admin h2 { font: 500 17px / 1.3 var(--font); letter-spacing: -0.01em; }
+.admin .bad { color: var(--accent); }
+.admin a { transition: color 160ms; }
+.admin .live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #3f9a68; }
+
+.admin .machine { margin: -12px 0 32px; font-size: 15px; }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+.figures dt { color: var(--muted); font-size: 15px; }
+.figures dd { margin: 0; }
+.figures dd:not(.meta) { font-size: clamp(32px, 3.4vw, 48px); font-weight: 500; line-height: 1.2; letter-spacing: -0.03em; }
+
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; margin-block: 36px 24px; }
+.charts + .meta { max-width: 90ch; margin-bottom: 48px; }
+.plot { display: flex; height: 150px; margin-top: 16px; border-bottom: 1px solid var(--line-2); }
+.plot button { flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.plot span { width: calc(100% - 2px); max-width: 24px; border-radius: 4px 4px 0 0; background: var(--muted); transition: background 160ms; }
+.plot .on span { background: var(--ink); }
+.axis { display: flex; justify-content: space-between; margin-top: 8px; }
+
+.filters { display: flex; gap: 10px; margin-bottom: 20px; }
+.filters input { flex: 0 1 380px; }
+.admin select {
+  appearance: none;
+  height: 48px;
+  max-width: 100%;
+  padding: 0 42px 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-s);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23858b8d' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") no-repeat right 16px center;
+  color: var(--ink);
+  font: inherit;
+}
+.admin h2 + .journal { margin-top: 14px; }
+.admin main > .btn { margin-top: 24px; }
+
+.people { width: 100%; border-collapse: collapse; font-size: 15px; }
+.people th { padding: 10px 20px 10px 0; color: var(--muted); font-size: var(--t-small); font-weight: 400; text-align: left; }
+.people td { padding: 14px 20px 14px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.people .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.people td .meta { display: block; overflow-wrap: anywhere; }
+.people td a { font-weight: 500; }
+.people tbody tr { cursor: pointer; transition: background 160ms; }
+.people tbody tr:hover { background: var(--line); }
+
+.admin .back { display: inline-flex; align-items: center; margin-bottom: 12px; }
+.dossier { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 48px; margin-bottom: 48px; }
+.dossier section { min-width: 0; }
+.dossier h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
+.dossier section > .meta { padding-top: 12px; }
+.dossier dl, .dossier ul { margin: 0; padding: 0; list-style: none; font-size: 15px; max-height: 330px; overflow-y: auto; }
+.dossier dl > div, .dossier li { display: flex; gap: 6px 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.dossier dt { flex: 0 0 104px; color: var(--muted); }
+.dossier dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.dossier li > :last-child { margin-left: auto; text-align: right; }
+.admin .seg { margin-bottom: 20px; }
+
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 32px 16px; }
+.shots article { min-width: 0; font-size: 15px; }
+.shots button { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--r-s); overflow: hidden; background: var(--sunken); }
+.shots img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--ease); }
+.shots button:hover img { transform: scale(1.03); }
+.shots p { margin-top: 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.shots .meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 0 12px; }
+.shots .meta a { color: var(--ink); }
+
+.shown { grid-template-rows: minmax(0, 1fr) auto; gap: 20px; padding-block: 64px 28px; }
+.shown img { max-height: calc(100dvh - 92px - 20px - 130px); width: auto; height: auto; }
+.shown > div { width: min(860px, 100%); max-height: 130px; overflow-y: auto; overflow-wrap: anywhere; }
+.shown .meta { margin-top: 8px; color: rgb(255 255 255 / 0.66); }
+.shown .meta a { color: #fff; }
+
+.journal { margin: 0; padding: 0; list-style: none; font-size: 15px; border-top: 1px solid var(--line); }
+.journal li { display: grid; grid-template-columns: 128px 170px minmax(0, 1fr) 260px; gap: 4px 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.journal.solo li { grid-template-columns: 128px minmax(0, 1fr) 260px; }
+.journal time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.journal .who { overflow: hidden; text-overflow: ellipsis; }
+.journal .who a { font-weight: 500; }
+.journal .what { overflow-wrap: anywhere; }
+.journal q { display: block; color: var(--muted); quotes: none; }
+.journal li > .meta { text-align: right; overflow-wrap: anywhere; }
+.admin a:not(.btn, .word):hover { color: var(--accent); }
+
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: var(--gutter); }
+.gate form { width: min(360px, 100%); display: grid; gap: 16px; }
+.gate h1 { font-size: 40px; margin-bottom: 12px; }
+.gate .bad { min-height: 24px; color: var(--accent); }
+
+@media (max-width: 860px) {
+  .admin > header { flex-wrap: wrap; gap: 0; height: auto; padding-top: 6px; }
+  .admin > header nav { order: 3; width: 100%; height: 44px; gap: 22px; overflow-x: auto; scrollbar-width: none; }
+  .admin > header nav a { white-space: nowrap; }
+  .admin > header .theme-btn { display: inline-grid; }
+  .admin main { padding-block: 24px 64px; }
+  .admin h1 { font-size: 34px; margin-bottom: 20px; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+  .charts, .dossier { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .filters { flex-wrap: wrap; }
+  .filters > * { flex: 1 1 100%; }
+
+  /* Таблица становится карточками: без прокрутки вбок */
+  .people thead { display: none; }
+  .people, .people tbody { display: block; }
+  .people tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+  .people td, .people .num { padding: 0; border: 0; text-align: left; white-space: normal; }
+  .people td:first-child { grid-column: 1 / -1; }
+  .people td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 13px; margin: 0; width: auto; height: auto; background: none; }
+  .people .live { color: #3f9a68; }
+
+  .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .journal li, .journal.solo li { grid-template-columns: minmax(0, 1fr) auto; }
+  .journal time { order: 1; text-align: right; }
+  .journal .what, .journal li > .meta { order: 2; grid-column: 1 / -1; text-align: left; }
+  .journal.solo time { order: 0; grid-column: 1 / -1; text-align: left; }
+}

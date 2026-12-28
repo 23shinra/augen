@@ -1,3 +1,4 @@
+import { track } from "./api";
 import type { Frame } from "./types";
 
 export class LimitError extends Error {}
@@ -287,6 +288,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   link.href = url;
   link.download = filename;
   link.click();
+  track("download", { file: filename, size: blob.size });
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 

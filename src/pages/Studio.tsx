@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icons";
+import { SiteMenu, ThemeButton } from "../components/Chrome";
 import { Compare } from "../components/Compare";
 import { Dialog } from "../components/Dialog";
-import { copy, tokensLabel } from "../i18n";
+import { copy, formatInt, tokensLabel } from "../i18n";
 import { LIMITS } from "../plans";
 import {
   applyGrade,
@@ -24,15 +25,18 @@ import {
 import { GenerateError, generateFrames, type GenerateErrorKind, type GenerateStatus } from "../generate";
 import { takePlate } from "../handoff";
 import { runProgress } from "../progress";
+import { ApiError } from "../api";
 import { useApp } from "../store";
-import { RATIO_PARTS, RATIOS, ratioValue, type Frame, type Kind, type Tool } from "../types";
+import { useKeyboardFit } from "../touch";
+import { RATIO_PARTS, RATIOS, ratioValue, type Frame, type Kind, type Ratio, type Tool } from "../types";
+import "../styles/studio.css";
 
 const TOOLS: Tool[] = ["generate", "edit", "remove", "background", "expand", "upscale", "retouch"];
 const SWATCHES = ["#e7e2da", "#f4f4f4", "#161616", "#8d8d8d", "#cbb89a"];
 const MASK_TOOLS = new Set<Tool>(["edit", "remove", "background"]);
 
 type Point = { x: number; y: number };
-type ErrorKind = GenerateErrorKind | "credits" | "file" | "size";
+type ErrorKind = GenerateErrorKind | "file" | "size";
 type Phase =
   | { type: "idle" }
   | { type: "loading"; progress: number }
@@ -51,11 +55,48 @@ type Phase =
 
 let handoffUsed = false;
 
+const stroke = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+function RatioShape({ ratio }: { ratio: Ratio }) {
+  const [w, h] = RATIO_PARTS[ratio];
+  const k = 17 / Math.max(w, h);
+  return (
+    <svg width="20" height="20" {...stroke}>
+      <rect x={12 - (w * k) / 2} y={12 - (h * k) / 2} width={w * k} height={h * k} rx="2" />
+    </svg>
+  );
+}
+
+/** Сетка вариантов: широкие кадры в два столбца, вертикальные в ряд. */
+function choiceGrid(frames: Frame[]) {
+  const [{ width, height }] = frames;
+  const n = frames.length;
+  const wide = width > height;
+  const cols = wide && n > 2 ? 2 : n;
+  const narrow = wide && n === 2 ? 1 : 2;
+  return {
+    ["--rw" as string]: width,
+    ["--rh" as string]: height,
+    ["--cols" as string]: cols,
+    ["--rows" as string]: Math.ceil(n / cols),
+    ["--cols-s" as string]: narrow,
+    ["--rows-s" as string]: Math.ceil(n / narrow),
+  };
+}
+
 export function Studio() {
   const navigate = useNavigate();
   const location = useLocation();
   const app = useApp();
-  const { ready, settings, apiKey, project, spend, setTheme, setLang, setTitle, setRatio, selectVersion, addVersion } = app;
+  const { ready, settings, apiKey, remote, setCredits, project, spend, setLang, setTitle, setRatio, selectVersion, addVersion } = app;
   // Генерация идёт долго: к её концу проект и баланс могли измениться.
   const latest = useRef(app);
   latest.current = app;
@@ -89,6 +130,9 @@ export function Studio() {
   const inputRef = useRef<HTMLInputElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const drawing = useRef(false);
+  const studioRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const freehand = useRef<Point[]>([]);
   const last = useRef<Point>({ x: 0, y: 0 });
   const runId = useRef(0);
   const alive = useRef(true);
@@ -130,6 +174,21 @@ export function Studio() {
     navigate("/studio", { replace: true, state: null });
   }, [addVersion, location.state, navigate, project.versions.length, ready]);
 
+  useKeyboardFit(studioRef);
+
+  // На узком экране инструменты листаются: выбранный всегда на виду
+  useEffect(() => {
+    const rail = railRef.current;
+    const button = rail?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!rail || !button || rail.scrollWidth <= rail.clientWidth) return;
+    rail.scrollTo({ left: button.offsetLeft - (rail.clientWidth - button.offsetWidth) / 2, behavior: "smooth" });
+  }, [tool]);
+
+  // Без кадра править нечего: остаётся только создание.
+  useEffect(() => {
+    if (!current) setTool("generate");
+  }, [current]);
+
   useEffect(() => {
     setLasso([]);
   }, [current?.url]);
@@ -151,8 +210,15 @@ export function Studio() {
       const width = Math.max(1, Math.round(rect.width * dpr));
       const height = Math.max(1, Math.round(rect.height * dpr));
       if (mask.width !== width || mask.height !== height) {
+        // Смена размера стирает холст: переносим отмеченную область на новый
+        const kept = document.createElement("canvas");
+        kept.width = mask.width;
+        kept.height = mask.height;
+        kept.getContext("2d")?.drawImage(mask, 0, 0);
         mask.width = width;
         mask.height = height;
+        mask.getContext("2d")?.drawImage(kept, 0, 0, width, height);
+        setLasso((points) => (points.length ? [] : points));
       }
     };
     fit();
@@ -279,13 +345,16 @@ export function Studio() {
         ratio: ratioValue(project.ratio),
         count: variants,
         apiKey,
+        remote,
+        onCredits: setCredits,
         signal: controller.signal,
         onStatus: (status) => {
           if (runId.current === id) setPhase({ type: "generating", status });
         },
       });
       if (runId.current !== id || controller.signal.aborted) return;
-      if (!latest.current.spend(2 * frames.length)) {
+      // За кадры со своей машины токены уже списал сервер
+      if (!remote && !(await latest.current.spend(2 * frames.length, "generate"))) {
         setPhase({ type: "error", kind: "credits" });
         return;
       }
@@ -299,7 +368,7 @@ export function Studio() {
       }
     } catch (error) {
       if (runId.current !== id || controller.signal.aborted) return;
-      setPhase({ type: "error", kind: error instanceof GenerateError ? error.kind : "failed" });
+      setPhase({ type: "error", kind: error instanceof GenerateError ? error.kind : error instanceof ApiError ? "network" : "failed" });
     }
   }
 
@@ -369,10 +438,11 @@ export function Studio() {
         commit = await applyGrade(current.url, { ...grade, saturate: 1 });
         after = commit.url;
       }
-      if (!spend(price)) {
+      if (!(await spend(price, tool))) {
         setPhase({ type: "error", kind: "credits" });
         return;
       }
+      if (runId.current !== id) return;
       clearMask();
       setPhase({
         type: "preview",
@@ -386,7 +456,7 @@ export function Studio() {
       });
     } catch (error) {
       if (runId.current !== id) return;
-      setPhase({ type: "error", kind: error instanceof LimitError ? "size" : "failed" });
+      setPhase({ type: "error", kind: error instanceof LimitError ? "size" : error instanceof ApiError ? "network" : "failed" });
     }
   }
 
@@ -414,6 +484,7 @@ export function Studio() {
 
   const busy = phase.type === "loading" || phase.type === "generating";
   const reviewing = phase.type === "preview";
+  const byTouch = window.matchMedia("(pointer: coarse), (max-width: 860px)").matches;
   const showPrompt = tool === "generate" || tool === "edit" || tool === "background";
   const placeholder = tool === "edit" ? t.promptEdit : tool === "background" ? t.promptBg : t.promptMain;
   const price = tool === "generate" ? 2 * Math.min(count, LIMITS.variants) : tool === "upscale" ? 4 : 2;
@@ -435,6 +506,10 @@ export function Studio() {
             ? { text: t.errSize, act: t.close }
             : phase.kind === "nokey"
               ? { text: t.errNoKey, act: t.connect }
+              : phase.kind === "session"
+              ? { text: t.errSession, act: t.signIn }
+              : phase.kind === "offline"
+              ? { text: t.errOffline, act: t.retry }
               : phase.kind === "key"
               ? { text: t.errKey, act: t.toKey }
               : phase.kind === "balance"
@@ -453,10 +528,10 @@ export function Studio() {
       : "";
 
   return (
-    <div className={tool === "generate" ? "studio" : "studio panel"}>
+    <div ref={studioRef} className={`studio${tool === "generate" ? "" : " panel"}${reviewing ? " reviewing" : ""}`}>
       <header className="studio-top">
-        <Link to="/" className="word">
-          Augen
+        <Link to="/" className="word" aria-label="Augen">
+          A<span>ugen</span>
         </Link>
         <h1>
           <input
@@ -467,8 +542,9 @@ export function Studio() {
           />
         </h1>
         <div className="grow">
-          <Link to="/account" className="credit-link">
-            {tokensLabel(settings.lang, settings.credits)}
+          <Link to="/account" className="credit-link" aria-label={tokensLabel(settings.lang, settings.credits)}>
+            <span className="credit-full">{tokensLabel(settings.lang, settings.credits)}</span>
+            <span className="credit-short">{formatInt(settings.credits, settings.lang)}</span>
           </Link>
           <div className="lang-mini">
             <button type="button" aria-pressed={settings.lang === "ru"} onClick={() => setLang("ru")}>
@@ -478,14 +554,7 @@ export function Studio() {
               EN
             </button>
           </div>
-          <button
-            type="button"
-            className="theme-btn"
-            aria-label={t.themeSwitch}
-            onClick={() => setTheme(settings.theme === "light" ? "dark" : "light")}
-          >
-            {settings.theme === "light" ? t.themeLight : t.themeDark}
-          </button>
+          <ThemeButton />
           <button
             type="button"
             className="btn"
@@ -497,24 +566,25 @@ export function Studio() {
           >
             {t.export}
           </button>
+          <SiteMenu />
         </div>
       </header>
 
-      <nav className="rail" aria-label={t.navSpace}>
+      <nav ref={railRef} className="rail" aria-label={t.navSpace}>
         {TOOLS.map((item) => (
           <button
             key={item}
             type="button"
             className="iconbtn"
             aria-pressed={tool === item}
-            data-tip={t.tools[item]}
-            aria-label={t.tools[item]}
+            disabled={item !== "generate" && !current}
             onClick={() => {
               setTool(item);
               setHint(false);
             }}
           >
             <Icon name={item} />
+            <span>{t.tools[item]}</span>
           </button>
         ))}
       </nav>
@@ -534,14 +604,14 @@ export function Studio() {
         }}
       >
         {phase.type === "loading" ? (
-          <div className="skeleton" style={{ ["--rw" as string]: skelW, ["--rh" as string]: skelH }}>
+          <div className="fit skeleton" style={{ ["--rw" as string]: skelW, ["--rh" as string]: skelH }}>
             <div className="meter" style={{ width: `${phase.progress}%` }} />
             <span className="num">{phase.progress}%</span>
           </div>
         ) : null}
 
         {phase.type === "generating" ? (
-          <div className="skeleton" style={{ ["--rw" as string]: skelW, ["--rh" as string]: skelH }}>
+          <div className="fit skeleton" style={{ ["--rw" as string]: skelW, ["--rh" as string]: skelH }}>
             <div className="meter pulse" />
             <span className="num">{statusCopy}</span>
             <button type="button" className="textbtn skeleton-cancel" onClick={cancelGenerate}>
@@ -557,7 +627,7 @@ export function Studio() {
               type="button"
               className="btn primary"
               onClick={() => {
-                if (phase.kind === "credits" || phase.kind === "nokey" || phase.kind === "key" || phase.kind === "balance") navigate("/account");
+                if (phase.kind === "session" || phase.kind === "credits" || phase.kind === "nokey" || phase.kind === "key" || phase.kind === "balance") navigate("/account");
                 else if (phase.kind === "size") setPhase({ type: "idle" });
                 else if (phase.kind === "file") fileRef.current?.click();
                 else run();
@@ -569,7 +639,7 @@ export function Studio() {
         ) : null}
 
         {phase.type === "idle" && choices ? (
-          <div className="choices">
+          <div className="choices" style={choiceGrid(choices)}>
             <p>{t.chooseOne}</p>
             <div className="choices-row">
               {choices.map((frame) => (
@@ -582,12 +652,15 @@ export function Studio() {
         ) : null}
 
         {phase.type === "preview" ? (
-          <>
-            <div className="frame" style={{ width: "min(920px, calc(100% - 32px))", height: "min(68vh, 680px)" }}>
-              <Compare before={phase.before} after={phase.after} alt={phase.prompt} beforeLabel={t.before} afterLabel={t.after} />
-            </div>
-            {phase.note ? <p className="detail-note">{phase.note}</p> : null}
-          </>
+          <div
+            className="fit"
+            style={{
+              ["--rw" as string]: phase.op === "upscale" ? 1 : phase.commit.width,
+              ["--rh" as string]: phase.op === "upscale" ? 1 : phase.commit.height,
+            }}
+          >
+            <Compare before={phase.before} after={phase.after} alt={phase.prompt} beforeLabel={t.before} afterLabel={t.after} />
+          </div>
         ) : null}
 
         {!busy && phase.type !== "error" && phase.type !== "preview" && !choices && current ? (
@@ -623,6 +696,11 @@ export function Studio() {
                   onPointerDown={(event) => {
                     if (mode === "lasso") {
                       const point = pointer(event);
+                      if (event.pointerType !== "mouse") {
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        drawing.current = true;
+                        freehand.current = [point];
+                      }
                       setLasso((points) => {
                         if (points.length >= 3) {
                           const first = points[0];
@@ -651,6 +729,15 @@ export function Studio() {
                   }}
                   onPointerMove={(event) => {
                     if (mode === "brush") moveCursor(event);
+                    // Пальцем и пером область обводят одним движением
+                    if (mode === "lasso" && drawing.current) {
+                      const point = pointer(event);
+                      const from = freehand.current[freehand.current.length - 1];
+                      if (Math.hypot(point.x - from.x, point.y - from.y) < 5) return;
+                      freehand.current.push(point);
+                      setLasso([...freehand.current]);
+                      return;
+                    }
                     if (!drawing.current || mode !== "brush") return;
                     const point = pointer(event);
                     const ctx = ctx2d();
@@ -667,6 +754,13 @@ export function Studio() {
                   }}
                   onPointerUp={() => {
                     drawing.current = false;
+                    if (mode === "lasso" && freehand.current.length > 3) rasterize(freehand.current);
+                    freehand.current = [];
+                    if (cursorRef.current) cursorRef.current.style.display = "none";
+                  }}
+                  onPointerCancel={() => {
+                    drawing.current = false;
+                    freehand.current = [];
                   }}
                   onPointerLeave={() => {
                     drawing.current = false;
@@ -694,7 +788,12 @@ export function Studio() {
         {!busy && phase.type !== "error" && phase.type !== "preview" && !choices && !current ? (
           <div className="empty">
             <button type="button" className="empty-file" onClick={() => fileRef.current?.click()}>
-              {over ? t.dropNow : t.drop}
+              <span className="empty-icon">
+                <svg width="26" height="26" {...stroke}>
+                  <path d="M12 15.5V4.5M7.5 8.5 12 4l4.5 4.5M4.5 15v2.5a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5V15" />
+                </svg>
+              </span>
+              {over ? t.dropNow : byTouch ? t.dropTouch : t.drop}
             </button>
             <p>{t.dropOr}</p>
             <div className="empty-examples">
@@ -713,7 +812,6 @@ export function Studio() {
             </div>
           </div>
         ) : null}
-        <div ref={cursorRef} className="brush-cursor" />
         <input
           ref={fileRef}
           type="file"
@@ -730,44 +828,47 @@ export function Studio() {
         </p>
       </div>
 
-      {current && !busy ? (
-        <div className="status">
-          <span>
-            {current.width} × {current.height}
-          </span>
-          <span>
-            {project.index + 1} / {project.versions.length}
-          </span>
-          {phase.type === "preview" && phase.note ? <span>{phase.note}</span> : null}
-        </div>
-      ) : null}
+      <div ref={cursorRef} className="brush-cursor" />
 
-      {project.versions.length > 0 ? (
-        <div className="versions">
-          <span className="versions-label">{t.history}</span>
-          {project.versions.map((version, index) => (
-            <button
-              type="button"
-              key={version.id}
-              aria-current={index === project.index}
-              aria-label={`${index + 1}`}
-              onClick={() => {
-                selectVersion(index);
-                setChoices(null);
-                setPhase({ type: "idle" });
-                clearMask();
-              }}
-            >
-              <img src={version.thumb || version.url} alt="" />
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <div className="strip">
+        {current && !busy ? (
+          <div className="status">
+            <span>
+              {current.width} × {current.height}
+            </span>
+            <span>
+              {project.index + 1} / {project.versions.length}
+            </span>
+            {phase.type === "preview" && phase.note ? <span>{phase.note}</span> : null}
+          </div>
+        ) : null}
+        {project.versions.length > 0 ? (
+          <div className="versions" role="group" aria-label={t.history}>
+            {project.versions.map((version, index) => (
+              <button
+                type="button"
+                key={version.id}
+                aria-current={index === project.index}
+                aria-label={`${index + 1}`}
+                onClick={() => {
+                  selectVersion(index);
+                  setChoices(null);
+                  setPhase({ type: "idle" });
+                  clearMask();
+                }}
+              >
+                <img src={version.thumb || version.url} alt="" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {tool !== "generate" ? (
         <aside className="inspector">
           <header>
             <h2>{t.tools[tool]}</h2>
+            <span className="inspector-cost">{tokensLabel(settings.lang, price)}</span>
             <button type="button" className="textbtn" onClick={() => setTool("generate")}>
               {t.close}
             </button>
@@ -918,7 +1019,11 @@ export function Studio() {
             <>
               <div className="menu-wrap" onPointerDown={(event) => event.stopPropagation()}>
                 <button type="button" className="quiet" aria-expanded={menu} aria-label={t.ratioLabel} onClick={() => setMenu((value) => !value)}>
+                  <RatioShape ratio={project.ratio} />
                   {project.ratio}
+                  <svg className="chevron" width="14" height="14" {...stroke}>
+                    <path d="M6 14.5 12 8.5l6 6" />
+                  </svg>
                 </button>
                 {menu ? (
                   <div className="menu" role="listbox" aria-label={t.ratioLabel}>
@@ -932,6 +1037,7 @@ export function Studio() {
                           setMenu(false);
                         }}
                       >
+                        <RatioShape ratio={ratio} />
                         {ratio}
                       </button>
                     ))}
@@ -939,6 +1045,10 @@ export function Studio() {
                 ) : null}
               </div>
               <div className="stepper">
+                <svg width="20" height="20" {...stroke}>
+                  <rect x="3.5" y="7.5" width="13" height="13" rx="2.5" />
+                  <path d="M7.5 3.5H18a2.5 2.5 0 0 1 2.5 2.5v10.5" />
+                </svg>
                 <button type="button" className="quiet" aria-label={t.less} onClick={() => setCount((value) => Math.max(1, value - 1))}>
                   −
                 </button>

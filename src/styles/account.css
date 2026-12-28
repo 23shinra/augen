@@ -1,0 +1,88 @@
+.account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: clamp(28px, 4vw, 52px); }
+.account section { min-width: 0; }
+.account h2 { font-size: 28px; }
+
+.account-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.fields-end { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.fields-end .link-error { margin: 0; }
+#tokens { scroll-margin-top: calc(var(--header) + 16px); }
+/* Четыре карточки по две в ряд, подключение генерации — во всю ширину */
+#key { grid-column: 1 / -1; }
+
+/* Баланс: та же картина хребтов, цифра лежит на тёмном склоне */
+.balance {
+  position: relative;
+  isolation: isolate;
+  min-height: 460px;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: var(--r-l);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+  background: #16211f;
+}
+.balance img { background-size: cover; position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; }
+.balance::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, rgb(12 20 19 / 0.5), rgb(12 20 19 / 0.12) 34%, rgb(12 20 19 / 0.66)); }
+.figure { font: 400 clamp(72px, 10vw, 156px) / 1 var(--display); letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: lining-nums; margin: 0 0 12px -0.03em; }
+
+.packs { display: flex; flex-direction: column; gap: 20px; padding: clamp(24px, 3vw, 40px); border-radius: var(--r-l); background: var(--surface); }
+.packs > div { flex: 1; display: grid; gap: 10px; }
+.pack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  gap: 2px 16px;
+  padding: 18px 22px;
+  border-radius: var(--r-m);
+  background: var(--bg);
+  text-align: left;
+  transition: background 180ms var(--ease);
+}
+.pack strong { font-size: 19px; font-weight: 500; letter-spacing: -0.01em; }
+.pack .price { font-size: 19px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pack span:not(.price) { color: var(--muted); font-size: var(--t-small); }
+.pack .act { justify-self: end; }
+.pack:hover { background: var(--sunken); }
+.pack:hover .act { color: var(--ink); }
+.pack.main { background: var(--ink); color: var(--bg); padding-block: 28px; }
+.pack.main strong { font: 400 28px / 1.2 var(--display); }
+.pack.main span:not(.price), .pack.main:hover .act { color: inherit; opacity: 0.74; }
+.pack.main:hover { background: color-mix(in srgb, var(--ink) 88%, var(--bg)); }
+
+.account .panel { padding: clamp(24px, 3vw, 40px); border-radius: var(--r-l); background: var(--surface); }
+.account .panel h2 { margin-bottom: 24px; }
+.fields { display: grid; gap: 18px; justify-items: start; }
+.fields label { width: 100%; }
+.fields.key { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 28px; }
+.fields.key .btn { height: 48px; }
+.account .panel input { background: transparent; }
+.key-note { margin-top: 20px; max-width: 62ch; }
+.link-error { margin-top: 14px; color: var(--accent); }
+.connection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px 18px 18px 22px; border-radius: var(--r-m); background: var(--bg); }
+.connection .on { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.connection .on::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: #3f9a68; box-shadow: 0 0 0 4px rgb(63 154 104 / 0.2); }
+
+.payments { grid-column: 1 / -1; padding-top: clamp(40px, 5vw, 72px); }
+.payments h2 { margin-bottom: 20px; }
+.payments table { width: 100%; border-collapse: collapse; }
+.payments th, .payments td { padding: 18px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); }
+.payments th { padding-block: 10px; color: var(--muted); font-size: var(--t-small); }
+.payments .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .account { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #key { grid-column: auto; }
+  .balance { min-height: 240px; }
+}
+@media (max-width: 480px) {
+  .payments th, .payments td { font-size: 15px; padding-right: 10px; }
+  .payments .num { padding-right: 0; }
+  .pack { padding-inline: 18px; }
+  .pack .note { grid-column: 1 / -1; }
+  .pack .act { grid-column: 2; }
+  .pack strong, .pack .price { font-size: 17px; }
+  .pack.main strong { font-size: 20px; }
+}
